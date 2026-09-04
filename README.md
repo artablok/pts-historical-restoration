@@ -41,11 +41,38 @@ environments.
 | [`build-patches/`](./build-patches) | Every change needed to compile the 2014 codebase on a modern host, each one explained and scoped — none of them touch consensus, key derivation, or serialization logic. |
 | [`verify_address.py`](./verify_address.py) | A from-scratch, independent Python re-implementation of the PTS address algorithm, used to confirm the compiled code produces historically-correct addresses from a given key. |
 
+## Current Infrastructure Status (as of 2026-09-04)
+
+Honest snapshot of where things actually stand right now:
+
+- **2 nodes**, both operated by the same person, on the same physical
+  server. Not yet geographically or operationally distributed.
+- **All 101 delegate private keys are currently held by a single
+  operator.** This is a genuine centralization risk and a single point
+  of failure — we're not hiding it. It's the top priority to fix before
+  this goes beyond a technical preview.
+- 100% delegate participation is expected and not meaningful as a
+  decentralization signal yet — it reflects one operator's uptime, not
+  independent participants.
+- The "PTS Production" naming on the explorer and infrastructure refers
+  to *this being the restored genesis running continuously* (vs. earlier
+  disposable lab tests), not to network-level decentralization or
+  economic finality. We're tightening this language across the repo.
+
+## Roadmap toward decentralization
+
+1. Stand up additional nodes on separate infrastructure/providers
+2. Distribute delegate key custody — no single party holding all 101
+3. Open node-running to community members who want to participate
+4. Independent technical review by people outside this project
+5. Only after the above: any broader announcement beyond this repo
+
 ## Status
 
-Actively under development. Current focus: long-running stability testing
-and public documentation. Historical delegate participation and network
-parameters are being researched before any further steps are taken.
+Live and running (see infrastructure status above), with an active
+build-out toward genuine decentralization. Historical delegate
+participation and network parameters research is complete; current
+focus is distributing operational control.
 
 ## Contributing
 
