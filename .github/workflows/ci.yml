@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: "3.12"
+      - name: Validate evidence JSON
+        run: |
+          python - <<'PY'
+          import json, re
+          from pathlib import Path
+
+          # 2014-era evidence files are not strict JSON: genesis.json has
+          # trailing commas, names.json is one record per line with
+          # trailing commas. Normalize both before parsing.
+          def strip_tcommas(text):
+              return re.sub(r",\s*([}\]])", r"\1", text)
+
+          genesis = json.loads(strip_tcommas(
+              Path("evidence/genesis.json").read_text(encoding="utf-8")))
+          assert isinstance(genesis, dict) and "balances" in genesis
+
+          records = json.loads(
+              "[" + re.sub(r",\s*$", "", strip_tcommas(
+                  Path("evidence/names.json").read_text(encoding="utf-8")).strip()) + "]")
+          assert records and all("owner" in r for r in records)
+          print(f"evidence JSON OK (lenient 2014 mode): genesis + {len(records)} name records")
+          PY
+      - name: Verify evidence checksums against committed files
+        run: |
+          set -euo pipefail
+          cd evidence
+          # CHECKSUMS.txt carries CRLF line endings; strip them for sha256sum
+          tr -d '\r' < CHECKSUMS.txt | sha256sum -c -
