@@ -38,11 +38,9 @@ jobs:
               Path("evidence/genesis.json").read_text(encoding="utf-8")))
           assert isinstance(genesis, dict) and "balances" in genesis
 
-          records = []
-          for line in Path("evidence/names.json").read_text(encoding="utf-8").splitlines():
-              line = line.strip()
-              if line:
-                  records.append(json.loads(strip_tcommas(line)))
+          records = json.loads(
+              "[" + re.sub(r",\s*$", "", strip_tcommas(
+                  Path("evidence/names.json").read_text(encoding="utf-8")).strip()) + "]")
           assert records and all("owner" in r for r in records)
           print(f"evidence JSON OK (lenient 2014 mode): genesis + {len(records)} name records")
           PY
