@@ -25,18 +25,26 @@ jobs:
       - name: Validate evidence JSON
         run: |
           python - <<'PY'
-          import json, re, sys
+          import json, re
           from pathlib import Path
 
-          def lenient_load(path):
-              text = Path(path).read_text(encoding="utf-8")
-              # the 2014-era genesis file contains trailing commas; the
-              # historical parser was lenient. strict json would reject it.
-              return json.loads(re.sub(r",\s*([}\]])", r"\1", text))
+          # 2014-era evidence files are not strict JSON: genesis.json has
+          # trailing commas, names.json is one record per line with
+          # trailing commas. Normalize both before parsing.
+          def strip_tcommas(text):
+              return re.sub(r",\s*([}\]])", r"\1", text)
 
-          lenient_load("evidence/genesis.json")
-          json.load(open("evidence/names.json", encoding="utf-8"))
-          print("evidence JSON OK (lenient mode for 2014 genesis)")
+          genesis = json.loads(strip_tcommas(
+              Path("evidence/genesis.json").read_text(encoding="utf-8")))
+          assert isinstance(genesis, dict) and "balances" in genesis
+
+          records = []
+          for line in Path("evidence/names.json").read_text(encoding="utf-8").splitlines():
+              line = line.strip()
+              if line:
+                  records.append(json.loads(strip_tcommas(line)))
+          assert records and all("owner" in r for r in records)
+          print(f"evidence JSON OK (lenient 2014 mode): genesis + {len(records)} name records")
           PY
       - name: Verify evidence checksums against committed files
         run: |
